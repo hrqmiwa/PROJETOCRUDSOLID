@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restaurar dependências
+        run: dotnet restore ProjetoSOLID/ProjetoSOLID.csproj
+
+      - name: Compilar
+        run: dotnet build ProjetoSOLID/ProjetoSOLID.csproj -c Release --no-restore
+
+      - name: Publicar
+        run: dotnet publish ProjetoSOLID/ProjetoSOLID.csproj -c Release --no-build -o publish
+
+      - name: Teste de fumaça (cria o banco SQLite e sai do menu)
+        run: printf '0\n' | PROJETOSOLID_DB=ci.db dotnet publish/ProjetoSOLID.dll
+
+      - name: Enviar artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProjetoSOLID
+          path: publish
